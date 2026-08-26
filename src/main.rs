@@ -28,3 +28,33 @@ fn main() {
         println!("Connection 2: URL is {}", db.url);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_database_connection_default() {
+        let conn = DatabaseConnection {
+            url: String::from("postgres://localhost:5432"),
+            active_queries: 0,
+        };
+        assert_eq!(conn.url, "postgres://localhost:5432");
+        assert_eq!(conn.active_queries, 0);
+    }
+
+    #[test]
+    fn test_singleton_lock_and_update() {
+        {
+            let mut db = DB_INSTANCE.lock().unwrap();
+            db.active_queries += 1;
+            assert!(db.active_queries >= 1);
+        }
+    }
+
+    #[test]
+    fn test_singleton_url() {
+        let db = DB_INSTANCE.lock().unwrap();
+        assert_eq!(db.url, "postgres://localhost:5432");
+    }
+}
