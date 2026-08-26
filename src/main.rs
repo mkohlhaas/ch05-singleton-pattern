@@ -18,13 +18,13 @@ pub static DB_INSTANCE: LazyLock<Mutex<DatabaseConnection>> = LazyLock::new(|| {
 fn main() {
     // 3. Access the singleton safely across your application
     {
-        let mut db = DB_INSTANCE.lock().unwrap();
+        let mut db = DB_INSTANCE.lock().expect("mutex poisoned");
         db.active_queries += 1;
         println!("Connection 1: Queries active = {}", db.active_queries);
     } // The Mutex lock drops here, freeing it for other tasks/threads
 
     {
-        let db = DB_INSTANCE.lock().unwrap();
+        let db = DB_INSTANCE.lock().expect("mutex poisoned");
         println!("Connection 2: URL is {}", db.url);
     }
 }
@@ -46,7 +46,7 @@ mod tests {
     #[test]
     fn test_singleton_lock_and_update() {
         {
-            let mut db = DB_INSTANCE.lock().unwrap();
+            let mut db = DB_INSTANCE.lock().expect("mutex poisoned");
             db.active_queries += 1;
             assert!(db.active_queries >= 1);
         }
@@ -54,7 +54,7 @@ mod tests {
 
     #[test]
     fn test_singleton_url() {
-        let db = DB_INSTANCE.lock().unwrap();
+        let db = DB_INSTANCE.lock().expect("mutex poisoned");
         assert_eq!(db.url, "postgres://localhost:5432");
     }
 }
